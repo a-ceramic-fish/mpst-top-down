@@ -1,0 +1,15 @@
+Sum {
+  a -> s : query<String> . Sum {
+    s -> a : price<Int> . mu t . Sum {
+      a -> b : split<Int> . Sum {
+        b -> a : yes . Sum {
+          a -> s : buy . end
+        },
+        b -> a : no . t
+      },
+      a -> b : cancel . Sum {
+        a -> s : no . end
+      }
+    }
+  }
+}

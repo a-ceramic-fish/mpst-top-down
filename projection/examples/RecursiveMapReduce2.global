@@ -1,0 +1,20 @@
+Sum {
+  m -> w1 : datum<Int> . Sum {
+    m -> w2 : datum<Int> . mu t . Sum {
+      w1 -> r : result<Int> . Sum {
+        w2 -> r : result<Int> . Sum {
+          r -> m : continue<Int> . Sum {
+            m -> w1 : datum<Int> . Sum {
+              m -> w2 : datum<Int> . t
+            }
+          },
+          r -> m : stop . Sum {
+            m -> w1 : stop . Sum {
+              m -> w2 : stop . end
+            }
+          }
+        }
+      }
+    }
+  }
+}

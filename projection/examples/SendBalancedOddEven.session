@@ -1,0 +1,31 @@
+starter : (
+  middleman ! pong< () > . (
+    guesser ? pong( x_0 ) . 0
+  )
+),
+middleman : (
+  starter ? ping( x_0 ) . if ((5 - 3) = false) then
+    mu X . (
+      guesser ! ping< () > . X
+    )
+  else
+    (
+      guesser ! ping< () > . (
+        guesser ! guess< () > . 0
+      )
+    ) +
+  starter ? pong( x_0 ) . (
+    guesser ! guess< () > . 0
+  )
+),
+guesser : mu X . (
+  middleman ? ping( x_0 ) . (
+    middleman ? ping( x_0 ) . X +
+    middleman ? guess( x_0 ) . (
+      starter ! ping< () > . 0
+    )
+  ) +
+  middleman ? guess( x_0 ) . (
+    starter ! pong< () > . 0
+  )
+)

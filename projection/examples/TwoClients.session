@@ -1,0 +1,18 @@
+p_0 : mu X . (
+  p_1 ? query( x_0 ) . (
+    p_1 ! res< x_0 > . X
+  ) +
+  p_1 ? quit( x_0 ) . 0 +
+  p_1 ! query< 'hi' > . (
+    p_1 ? res( x_0 ) . X
+  )
+),
+p_1 : mu X . (
+  p_0 ? query( x_0 ) . (
+    p_0 ! res< x_0 > . X
+  ) +
+  p_0 ? quit( x_0 ) . 0 +
+  p_0 ! query< 'hi' > . (
+    p_0 ? res( x_0 ) . X
+  )
+)

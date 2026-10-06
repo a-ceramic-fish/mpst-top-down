@@ -5,6 +5,7 @@ import scala.collection.mutable.{Map as MMap}
 import scala.collection.immutable.Map
 import scala.collection.mutable.Queue
 import scala.math
+import java.io.{FileWriter,File}
 
 object Calculus:
 
@@ -16,22 +17,22 @@ object Calculus:
     case class BoolValue( value: Boolean ) extends Value:
         override def toString: String = value.toString
     case class StringValue( value: String ) extends Value:
-        override def toString: String = value
+        override def toString: String = "'" ++ value ++ "'"
     case object UnitValue extends Value:
-        override def toString: String = "_"
+        override def toString: String = "()"
 
     case class ExprVar( id: Int ) extends Expression:
-        override def toString: String = "x_("++id.toString++")"
+        override def toString: String = "x_"++id.toString
     case class ExprEq( left: Expression, right: Expression ) extends Expression:
-        override def toString: String = left.toString ++ " = " ++ right.toString
+        override def toString: String = "(" ++ left.toString ++ " = " ++ right.toString ++ ")"
     case class ExprLeq( left: Expression, right: Expression ) extends Expression:
-        override def toString: String = left.toString ++ " <= " ++ right.toString
+        override def toString: String = "(" ++ left.toString ++ " < " ++ right.toString ++ ")"
     case class ExprAdd( left: Expression, right: Expression ) extends Expression:
-        override def toString: String = left.toString ++ " + " ++ right.toString
+        override def toString: String = "(" ++ left.toString ++ " + " ++ right.toString ++ ")"
     case class ExprSub( left: Expression, right: Expression ) extends Expression:
-        override def toString: String = left.toString ++ " - " ++ right.toString
+        override def toString: String = "(" ++ left.toString ++ " - " ++ right.toString ++ ")"
     case class ExprNeg( e: Expression ) extends Expression:
-        override def toString: String = " not " ++ e.toString
+        override def toString: String = " neg " ++ e.toString
 
     sealed trait Process
 
@@ -57,25 +58,16 @@ object Calculus:
         override def toString: String = "if " ++ e.toString ++ " then\n  " ++ trueProc.toString.replaceAll("\n", "\n  ") ++ "\nelse\n  " ++ falseProc.toString.replaceAll("\n", "\n  ")
     case class SumProc( subject: Int, extChoices: Map[Int, Tuple2[Int,Process]], intChoices: Map[Int, Tuple2[Expression, Process]] ) extends Process:
         override def toString: String =
-            var resIn = ""
-            var resOut = ""
-            if !extChoices.isEmpty then
-                resIn = roleToString(subject) ++" ? {\n" ++ extChoices.map(
-                    (label, choice) =>
-                        val evar = choice._1
-                        val cont = choice._2
-                        "  " ++ labelToString(label) ++ "( x_("++evar.toString++") ) . " ++ cont.toString.replaceAll("\n", "\n  ")
-                ).mkString("\n") ++ "\n}"
-            if !intChoices.isEmpty then
-                resOut = roleToString(subject)++" ! {\n" ++ intChoices.map(
-                    (label, choice) =>
-                        val e = choice._1
-                        val cont = choice._2
-                        "  " ++ labelToString(label) ++ "< "++e.toString++" > . " ++ cont.toString.replaceAll("\n", "\n  ")
-                ).mkString("\n") ++ "\n}"
-            if resIn.isEmpty then resOut
-            else if resOut.isEmpty then resIn
-            else resOut ++ "\n+\n" ++ resIn
+            val roleString = roleToString(subject)
+            "(\n" ++ (extChoices.toList.map(
+                (label,pair) =>
+                    val (evar,cont) = pair
+                    "  " ++ roleString ++ " ? " ++ labelToString(label) ++ "( x_"++evar.toString++" ) . " ++ cont.toString.replaceAll("\n", "\n  ")
+            ) ++ intChoices.toList.map(
+                (label,pair) =>
+                    val (expr,cont) = pair
+                    "  " ++ roleString ++ " ! " ++ labelToString(label) ++ "< " ++ expr.toString ++ " > . " ++ cont.toString.replaceAll("\n", "\n  ")
+            )).mkString(" +\n") ++ "\n)"
 
     object Examples:
 
@@ -84,11 +76,11 @@ object Calculus:
         )
 
         val OAuth2Labels = Map(
-            (0, "Login"),
-            (1, "Cancel"),
-            (2, "Password"),
-            (3, "Auth"),
-            (4, "Quit")
+            (0, "login"),
+            (1, "cancel"),
+            (2, "password"),
+            (3, "auth"),
+            (4, "quit")
         )
 
         val OAuth2: Map[Int, Process] =
@@ -174,7 +166,7 @@ object Calculus:
         )
 
         val RecursiveTwoBuyersLabels = Map(
-            (0, "Query"),(1,"Price"),(2,"Split"),(3, "Cancel"),(4,"Yes"),(5, "No"),(6,"Buy")
+            (0, "query"),(1,"price"),(2,"split"),(3, "cancel"),(4,"yes"),(5, "no"),(6,"buy")
         )
 
         val RecursiveTwoBuyersOne: Map[Int, Process] =
@@ -501,7 +493,7 @@ object Calculus:
         ) ++ (for i <- 1 to n yield (i, "w"++i.toString)).toMap
 
         val RecursiveMapReduceLabels = Map(
-            (0,"Datum"), (1,"Result"), (2, "Continue"), (3, "Stop")
+            (0,"datum"), (1,"result"), (2, "continue"), (3, "stop")
         )
 
         //0 = m, n+1 = r, i = worker_i
@@ -631,7 +623,7 @@ object Calculus:
             ).toMap
 
         val MultipartyWorkersLabels = Map(
-            (0, "Datum"), (1, "Result"), (2, "Stop")
+            (0, "datum"), (1, "result"), (2, "stop")
         )
 
         def MultipartyWorkers(n: Int): Map[Int, Process] =
@@ -1036,12 +1028,12 @@ object Calculus:
         )
 
         val TimeoutRoles = Map(
-            (0, "A"), (1, "B"), (2, "C")
+            (0, "a"), (1, "b"), (2, "c")
         )
 
         val TimeoutLabels = Map(
             (1, "a_1"), (2, "a_2"), (3, "a_3"), (4, "a_4"), (5, "a_5"),
-            (6, "TOa"), (7, "TOc")
+            (6, "toa"), (7, "toc")
         )
 
         val Timeout = Map(
@@ -1209,7 +1201,7 @@ object Types:
     case object End extends GlobalType:
         def size: Int = 1
         def roles: Set[Int] = Set.empty
-        override def toString: String = "End"
+        override def toString: String = "end"
     case class RecVar(id: Int) extends GlobalType:
         def size: Int = 0
         def roles: Set[Int] = Set.empty
@@ -2547,7 +2539,7 @@ object TypingSystem:
 
     sealed trait GlobalType
     case object End extends GlobalType:
-        override def toString: String = "End"
+        override def toString: String = "end"
     case class RecVar(id: Int) extends GlobalType:
         override def toString: String = "t" ++ "'"*id
     case class Rec(id: Int, cont: GlobalType) extends GlobalType:
@@ -2556,11 +2548,35 @@ object TypingSystem:
         override def toString: String = "(\n  " ++ left.toString.replaceAll("\n","\n  ") ++ "\n||\n  " ++ right.toString.replaceAll("\n","\n  ") ++ "\n)"
     case class Comm(role1: Int, role2: Int, choice12: Map[Int, Tuple2[BasicType,GlobalType]], choice21: Map[Int, Tuple2[BasicType,GlobalType]]) extends GlobalType:
         override def toString: String =
-            "\\Sigma{\n  " ++ (
-                    choice12.map( (lbl, cont) => roleToString(role1) ++ " -> " ++ roleToString(role2) ++ ":" ++ labelToString(lbl) ++ cont._1.toString ++ "." ++cont._2.toString )
-                    ++
-                    choice21.map( (lbl, cont) => roleToString(role2) ++ " -> " ++ roleToString(role1) ++ ":" ++ labelToString(lbl) ++ cont._1.toString ++ "." ++cont._2.toString )
-                ).map( _.replaceAll("\n","\n  ") ).mkString(",\n  ") ++ "\n}"
+            val roleString1 = roleToString(role1)
+            val roleString2 = roleToString(role2)
+
+            "Sum {\n" ++ (choice12.toList.map(
+                (lbl,pair) =>
+                    val (sort,cont) = pair
+                    "  " ++ roleString1 ++ " -> " ++ roleString2 ++ " : " ++ labelToString(lbl) ++ sort.toString ++ " . " ++ cont.toString.replaceAll("\n","\n  ")
+            ) ++ choice21.toList.map(
+                (lbl,pair) =>
+                    val (sort,cont) = pair
+                    "  " ++ roleString2 ++ " -> " ++ roleString1 ++ " : " ++ labelToString(lbl) ++ sort.toString ++ " . " ++ cont.toString.replaceAll("\n","\n  ")
+            )).mkString(",\n") ++ "\n}"
+
+    def getRoles(g: GlobalType): Set[Int] =
+        var set: Set[Int] = Set.empty
+        def helper(g: GlobalType): Unit = g match
+            case End => ()
+            case RecVar(_) => ()
+            case Rec(_,cont) => helper(cont)
+            case Par(left, right) =>
+                helper(left)
+                helper(right)
+            case Comm(role1,role2,m1,m2) =>
+                set = set + role1
+                set = set + role2
+                for (_,(_,cont)) <- m1 do helper(cont)
+                for (_,(_,cont)) <- m2 do helper(cont)
+        helper(g)
+        set
 
     def flattenGlobal( g: GlobalType ): Types.GlobalType =
         g match
@@ -2718,7 +2734,7 @@ object TypingSystem:
                 //check if gamma, X_id |- cont : t'
 
     def typeCheck( proj: Types.GlobalType => Map[Int,Option[Types.LocalType]], session: Map[Int, Calculus.Process], g: GlobalType ): Boolean =
-        project( proj, g ) match
+        getRoles(g).subsetOf( session.keySet ) && ( project( proj, g ) match
             case None => false
             case Some(ctx) =>
                 session.forall(
@@ -2728,7 +2744,7 @@ object TypingSystem:
                     ctx.get(role) match
                         case None =>typeCheckProc( Map(), Map(), proc, (0, Array(Types.LLeaf)) )
                         case Some(t) =>typeCheckProc( Map(), Map(), proc, (0,Types.localToGraph(t)) )
-            )
+            ) )
 
     object Examples:
 
@@ -2986,6 +3002,48 @@ object TypingSystem:
 /*
 object Main:
     def main(args: Array[String]): Unit =
+
+        val exampleGlobals = List(
+            ("OAuth2", TypingSystem.Examples.OAuth2, Calculus.Examples.OAuth2Labels, Calculus.Examples.OAuth2Roles),
+            ("RecursiveTwo-Buyers", TypingSystem.Examples.RecursiveTwoBuyers, Calculus.Examples.RecursiveTwoBuyersLabels, Calculus.Examples.RecursiveTwoBuyersRoles),
+            ("RecursiveMapReduce2", TypingSystem.Examples.RecursiveMapReduce(2), Calculus.Examples.RecursiveMapReduceLabels, Calculus.Examples.RecursiveMapReduceRoles(2)),
+            ("RecursiveMapReduce3", TypingSystem.Examples.RecursiveMapReduce(3), Calculus.Examples.RecursiveMapReduceLabels, Calculus.Examples.RecursiveMapReduceRoles(3)),
+            ("CoinductiveRecursiveMapReduce2", TypingSystem.Examples.CoindRecursiveMapReduce(2), Calculus.Examples.RecursiveMapReduceLabels, Calculus.Examples.RecursiveMapReduceRoles(2)),
+            ("IndependentMultipartyWorkers2", TypingSystem.Examples.MultipartyWorkers(2), Calculus.Examples.MultipartyWorkersLabels, Calculus.Examples.MultipartyWorkersRoles(2)),
+            ("IndependentMultipartyWorkers3", TypingSystem.Examples.MultipartyWorkers(3), Calculus.Examples.MultipartyWorkersLabels, Calculus.Examples.MultipartyWorkersRoles(3)),
+            ("SendBalancedOddEven", TypingSystem.Examples.sendBalOddEven, Calculus.Examples.sendBalOddEvenLabels, Calculus.Examples.sendBalOddEvenRoles),
+            ("TwoClients", TypingSystem.Examples.TwoClients, Calculus.Examples.TwoClientsLabels, Calculus.Examples.TwoClientsRoles),
+            ("Timeout", TypingSystem.Examples.Timeout, Calculus.Examples.TimeoutLabels, Calculus.Examples.TimeoutRoles)
+        )
+
+        for (str, g, labs, roles) <- exampleGlobals do
+            TypingSystem.setLabels(labs)
+            TypingSystem.setRoles(roles)
+            val fileWriter = new FileWriter(new File("examples/"++str++".global"))
+            fileWriter.write(g.toString)
+            fileWriter.close()
+
+        val exampleProcs = List(
+            ("OAuth2", Calculus.Examples.OAuth2, Calculus.Examples.OAuth2Labels, Calculus.Examples.OAuth2Roles),
+            ("RecursiveTwo-Buyers", Calculus.Examples.RecursiveTwoBuyersOne, Calculus.Examples.RecursiveTwoBuyersLabels, Calculus.Examples.RecursiveTwoBuyersRoles),
+            ("RecursiveTwo-BuyersAlt", Calculus.Examples.RecursiveTwoBuyersTwo, Calculus.Examples.RecursiveTwoBuyersLabels, Calculus.Examples.RecursiveTwoBuyersRoles),
+            ("RecursiveMapReduce2", Calculus.Examples.RecursiveMapReduce(2), Calculus.Examples.RecursiveMapReduceLabels, Calculus.Examples.RecursiveMapReduceRoles(2)),
+            ("RecursiveMapReduce3", Calculus.Examples.RecursiveMapReduce(3), Calculus.Examples.RecursiveMapReduceLabels, Calculus.Examples.RecursiveMapReduceRoles(3)),
+            ("IndependentMultipartyWorkers2", Calculus.Examples.MultipartyWorkers(2), Calculus.Examples.MultipartyWorkersLabels, Calculus.Examples.MultipartyWorkersRoles(2)),
+            ("IndependentMultipartyWorkers3", Calculus.Examples.MultipartyWorkers(3), Calculus.Examples.MultipartyWorkersLabels, Calculus.Examples.MultipartyWorkersRoles(3)),
+            ("SendBalancedOddEven", Calculus.Examples.sendBalOddEven, Calculus.Examples.sendBalOddEvenLabels, Calculus.Examples.sendBalOddEvenRoles),
+            ("TwoClients", Calculus.Examples.TwoClients, Calculus.Examples.TwoClientsLabels, Calculus.Examples.TwoClientsRoles),
+            ("Timeout", Calculus.Examples.Timeout, Calculus.Examples.TimeoutLabels, Calculus.Examples.TimeoutRoles)
+        )
+
+        for (str, m, labs, roles) <- exampleProcs do
+            Calculus.setLabels(labs)
+            Calculus.setRoles(roles)
+            val fileWriter = new FileWriter(new File("examples/"++str++".session"))
+            fileWriter.write(m.map( (role, proc) => roles.getOrElse(role, "p_"++role.toString) ++ " : " ++ proc.toString ).mkString(",\n") )
+            fileWriter.close()
+
+        /*
         val projections = List(
             ("plain coinductive", (g => Types.projectContextGraph(Types.plainCoinductiveGraph, g))),
             ("full coinductive",(g => Types.projectContextGraph(Types.fullCoinductiveGraph, g))),
@@ -3042,4 +3100,5 @@ object Main:
                     println("Success")
                 else
                     println("Failure")
+        */
 */

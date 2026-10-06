@@ -1,0 +1,42 @@
+Sum {
+  s -> wa0 : datum<Int> . Sum {
+    s -> wa1 : datum<Int> . Sum {
+      s -> wa2 : datum<Int> . (
+        (
+          mu t . Sum {
+            wa0 -> wb0 : datum<Int> . Sum {
+              wb0 -> wc0 : datum<Int> . Sum {
+                wc0 -> wa0 : result<Int> . t
+              }
+            },
+            wa0 -> wb0 : stop . Sum {
+              wb0 -> wc0 : stop . end
+            }
+          }
+        ||
+          mu t . Sum {
+            wa1 -> wb1 : datum<Int> . Sum {
+              wb1 -> wc1 : datum<Int> . Sum {
+                wc1 -> wa1 : result<Int> . t
+              }
+            },
+            wa1 -> wb1 : stop . Sum {
+              wb1 -> wc1 : stop . end
+            }
+          }
+        )
+      ||
+        mu t . Sum {
+          wa2 -> wb2 : datum<Int> . Sum {
+            wb2 -> wc2 : datum<Int> . Sum {
+              wc2 -> wa2 : result<Int> . t
+            }
+          },
+          wa2 -> wb2 : stop . Sum {
+            wb2 -> wc2 : stop . end
+          }
+        }
+      )
+    }
+  }
+}

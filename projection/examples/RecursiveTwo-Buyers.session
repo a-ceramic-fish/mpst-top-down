@@ -1,0 +1,31 @@
+a : (
+  s ! query< 'tapl' > . (
+    s ? price( x_0 ) . (
+      b ! cancel< () > . (
+        s ! no< () > . 0
+      )
+    )
+  )
+),
+s : (
+  a ? query( x_0 ) . if (x_0 = 'tapl') then
+    (
+      a ! price< 20 > . (
+        a ? buy( x_0 ) . 0 +
+        a ? no( x_0 ) . 0
+      )
+    )
+  else
+    (
+      a ! price< 100 > . (
+        a ? buy( x_0 ) . 0 +
+        a ? no( x_0 ) . 0
+      )
+    )
+),
+b : (
+  a ? split( x_0 ) . (
+    a ! yes< () > . 0
+  ) +
+  a ? cancel( x_0 ) . 0
+)

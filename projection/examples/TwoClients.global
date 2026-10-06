@@ -1,0 +1,8 @@
+mu t . Sum {
+  p_0 -> p_1 : query<String> . Sum {
+    p_1 -> p_0 : res<String> . t
+  },
+  p_1 -> p_0 : query<String> . Sum {
+    p_0 -> p_1 : res<String> . t
+  }
+}

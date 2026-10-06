@@ -1,0 +1,10 @@
+Sum {
+  s -> c : login . Sum {
+    c -> a : password<String> . Sum {
+      a -> s : auth<Bool> . end
+    }
+  },
+  s -> c : cancel . Sum {
+    c -> a : quit . end
+  }
+}

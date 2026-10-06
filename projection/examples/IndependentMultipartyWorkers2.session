@@ -1,0 +1,43 @@
+s : (
+  wa0 ! datum< 0 > . (
+    wa1 ! datum< 123 > . 0
+  )
+),
+wb1 : mu X . (
+  wa1 ? datum( x_0 ) . (
+    wc1 ! datum< x_0 > . X
+  ) +
+  wa1 ? stop( x_0 ) . (
+    wc1 ! stop< () > . 0
+  )
+),
+wa0 : (
+  s ? datum( x_0 ) . (
+    wb0 ! stop< () > . 0
+  )
+),
+wc1 : mu X . (
+  wb1 ? datum( x_0 ) . (
+    wa1 ! result< x_0 > . X
+  ) +
+  wb1 ? stop( x_0 ) . 0
+),
+wb0 : mu X . (
+  wa0 ? datum( x_0 ) . (
+    wc0 ! datum< x_0 > . X
+  ) +
+  wa0 ? stop( x_0 ) . (
+    wc0 ! stop< () > . 0
+  )
+),
+wc0 : mu X . (
+  wb0 ? datum( x_0 ) . (
+    wa0 ! result< x_0 > . X
+  ) +
+  wb0 ? stop( x_0 ) . 0
+),
+wa1 : (
+  s ? datum( x_0 ) . (
+    wb1 ! stop< () > . 0
+  )
+)

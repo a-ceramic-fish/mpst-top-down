@@ -1,0 +1,36 @@
+m : mu X . (
+  w1 ! datum< 123 > . (
+    w2 ! datum< 123 > . (
+      r ? continue( x_0 ) . X +
+      r ? stop( x_0 ) . (
+        w1 ! stop< () > . (
+          w2 ! stop< () > . 0
+        )
+      )
+    )
+  )
+),
+r : mu X . (
+  w1 ? result( x_1 ) . (
+    w2 ? result( x_2 ) . if true then
+      (
+        m ! stop< () > . 0
+      )
+    else
+      (
+        m ! continue< 1 > . X
+      )
+  )
+),
+w1 : mu X . (
+  m ? datum( x_0 ) . (
+    r ! result< x_0 > . X
+  ) +
+  m ? stop( x_0 ) . 0
+),
+w2 : mu X . (
+  m ? datum( x_0 ) . (
+    r ! result< x_0 > . X
+  ) +
+  m ? stop( x_0 ) . 0
+)

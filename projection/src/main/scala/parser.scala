@@ -142,7 +142,7 @@ class TypeParser extends RegexParsers:
         def typ: Parser[GlobalType] = end | recvartyp | rec | comm | par
 
         def typelist: Parser[List[Tuple5[Int, Int, Int, TypingSystem.BasicType, GlobalType]]] = repsep(
-            role ~ ( "->" ~> role ) ~ label~(
+            role ~ ( "->" ~> role <~ ":" ) ~ label~(
                 ( "<" ~> basic <~ ">" ) | ( "" ^^ { _ => TypingSystem.BasicUnit } )
             )~(
                 ("." ~> typ) | ( "" ^^ { _ => End } )
@@ -265,7 +265,7 @@ class TypeParser extends RegexParsers:
         
         def ineq: Parser[Calculus.ExprLeq] = "(" ~> ( expression ~ ("<" ~> expression) ^^ { case a~b => Calculus.ExprLeq(a,b) } ) <~ ")"
         
-        def neg: Parser[Calculus.ExprNeg] = "-" ~> expression ^^ { Calculus.ExprNeg(_) }
+        def neg: Parser[Calculus.ExprNeg] = "neg " ~> expression ^^ { Calculus.ExprNeg(_) }
 
         def process: Parser[Process] = nil | call | rec | ite | sum
 

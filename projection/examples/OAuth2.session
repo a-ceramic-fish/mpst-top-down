@@ -1,0 +1,17 @@
+s : (
+  c ! cancel< () > . 0
+),
+c : (
+  s ? login( x_0 ) . (
+    a ! password< 'asdf' > . 0
+  ) +
+  s ? cancel( x_0 ) . (
+    a ! quit< () > . 0
+  )
+),
+a : (
+  c ? password( x_0 ) . (
+    s ! auth< (x_0 = 'asdf') > . 0
+  ) +
+  c ? quit( x_0 ) . 0
+)

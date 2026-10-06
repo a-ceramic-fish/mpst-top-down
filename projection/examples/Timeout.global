@@ -1,0 +1,14 @@
+Sum {
+  a -> b : a_1 . Sum {
+    a -> c : a_2 . Sum {
+      b -> c : a_3 . Sum {
+        b -> a : a_4 . Sum {
+          c -> a : a_5 . end
+        }
+      }
+    }
+  },
+  b -> a : toa . Sum {
+    a -> c : toc . end
+  }
+}
