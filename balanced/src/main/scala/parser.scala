@@ -6,11 +6,14 @@ import scala.collection.mutable.{Map as MMap}
 import scala.collection.mutable.{Set as MSet}
 import algorithm.*
 
+/** Parser class for types. */
 class TypeParser extends RegexParsers:
 
     //identifiers are lowercase alphanumeric strings possibly including '_' and '''
     def ident: Parser[String] = """[a-z0-9_']+""".r
 
+    //roles and labels are internally integers
+    //keep track of role and label string identifiers to map them to integers
     var roleMap: MMap[String, Int] = MMap.empty
     var labelMap: MMap[String, Int] = MMap.empty
 
@@ -36,12 +39,13 @@ class TypeParser extends RegexParsers:
                     idInt
     }
 
-            //basic types
+    //basic types
     def basic: Parser[Unit] =
         "Int" ^^ { _ => () } |
         "Bool" ^^ { _ => () } |
         "String" ^^ { _ => () }
 
+    /** trait for parsed global types */
     sealed trait GlobalType
     case object End extends GlobalType
     case class RecVar(id: Int) extends GlobalType
@@ -105,6 +109,10 @@ class TypeParser extends RegexParsers:
             ","
         )
 
+    /** Parses a global type from a string.
+      * Returns an Either, with Left being a success and Right being a failure with error message.
+      * Requires types to be well-formed and closed.
+      */
     def parseType(string: String): Either[Types.GlobalType, String] = parseAll(typ, string) match
         case Success(t) =>
             if GlobalType.wellFormed(t) then Left(GlobalType.toRealGlobal(t)) else Right("Type is not closed or not well-formed")

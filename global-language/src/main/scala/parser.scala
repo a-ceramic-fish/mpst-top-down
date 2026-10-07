@@ -6,11 +6,14 @@ import scala.collection.mutable.{Map as MMap}
 import scala.collection.mutable.{Set as MSet}
 import algorithm.*
 
+/** Parser class for types. */
 class TypeParser extends RegexParsers:
 
     //identifiers are lowercase alphanumeric strings possibly including '_' and ''' and '<' and '>'
     def ident: Parser[String] = """[a-z0-9_'<>]+""".r
 
+    //roles and labels are internally integers
+    //keep track of role and label string identifiers to map them to integers
     var roleMap: MMap[String, Int] = MMap.empty
     var labelMap: MMap[String, Int] = MMap.empty
 
@@ -36,6 +39,7 @@ class TypeParser extends RegexParsers:
                     idInt
     }
 
+    /** trait for parsed global types */
     sealed trait GlobalType
     case object End extends GlobalType
     case class RecVar(id: Int) extends GlobalType
@@ -43,7 +47,15 @@ class TypeParser extends RegexParsers:
     case class Par(left: GlobalType, right: GlobalType) extends GlobalType
     case class Comm(source: Int, dest: Int, choices: List[Tuple2[Int, GlobalType]]) extends GlobalType
 
+    /** Namespace for global types. */
     object GlobalType:
+
+        /** Checks if a global type is well-formed.
+          * @param t is the global type to check.
+          * @param boundVar (default MSet.empty) is the set of variables that are permitted to appear.
+          * @param guardedVar (default MSet.empty) is the set of variables that cannot appear prior to a communication.
+          * @return is whether guarded(t, guardedVar), roles(t) is a subset of boundVar, parallel components are closed and labels in a communication are distinct.
+          */
         def wellFormed(t: GlobalType, boundVar: MSet[Int] = MSet.empty, guardedVar: MSet[Int] = MSet.empty): Boolean = t match
             case End => true
             case RecVar(id) => boundVar.contains(id) && !guardedVar.contains(id)
@@ -59,6 +71,10 @@ class TypeParser extends RegexParsers:
                 val labels = choices.map(_._1)
                 labels.distinct.size == labels.size && labels.size > 0 && choices.forall( pair => wellFormed(pair._2, boundVar) )
 
+        /** Converts a parsed global type into one from the Types namespace.
+          * @param t the globsal type to convert assuming wellFormed(t).
+          * @return the corresponding global type in the Types namespace.
+          */
         def toRealGlobal(t: GlobalType): Types.GlobalType = t match
             case End => Types.End
             case RecVar(id) => Types.RecVar(id)
@@ -101,6 +117,10 @@ class TypeParser extends RegexParsers:
 
     def message: Parser[Types.Message] = ( role ~ ( "->" ~> role ) ~ ( ":" ~> label ) ) ^^ { case p~q~m => Types.Message(p,q,m) }
 
+    /** Parses a global type from a string.
+      * Returns an Either, with Left being a success and Right being a failure with error message.
+      * Requires types to be well-formed and closed.
+      */
     def parseType(string: String): Either[Types.GlobalType, String] = parseAll(typ, string) match
         case Success(t) =>
             if GlobalType.wellFormed(t) then Left(GlobalType.toRealGlobal(t)) else Right("Type is not closed or not well-formed")

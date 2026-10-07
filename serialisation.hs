@@ -79,7 +79,7 @@ interlace :: (Ord v, Ord r, Ord l) => Global v r l ->
              Global Int r l
 interlace g1 g2 = enumerateRecVar(fst(interlace' g1 g2 Set.empty))
 
--- serialises a global type by acting recursivelty and interlacing parallel compositions
+-- serialises a global type by acting recursively and interlacing parallel compositions
 serial :: (Ord v, Ord r, Ord l) => Global v r l -> Global Int r l
 serial g = serial' (enumerateRecVar g)
 
@@ -89,30 +89,6 @@ serial' (RecVar n) = RecVar n
 serial' (Rec n g) = Rec n (serial' g)
 serial' (Comm p q xs) = Comm p q (map (\(l,g)->(l,serial' g)) xs)
 serial' (Par l r) = interlace (serial' l) (serial' r)
-
--- converts global types to our latex representation
-
-indentSize = 4
-
-toLatex :: (Show v, Show r, Show l) => Global v r l -> String
-toLatex g = toLatex' g 0
-
-toLatex' :: (Show v, Show r, Show l) => Global v r l -> Int -> String
-toLatex' End n = spaces n ++ "\\gtEnd"
-toLatex' (RecVar t) n = let str = show t in spaces n ++ "\\gtRecVar"++(if length str == 0 then "" else ("[" ++ str ++ "]"))
-toLatex' (Rec t g) n = let str = show t in 
-                            spaces n ++ "\\gtRec{\\gtRecVar"++
-                            (if length str == 0 then ""
-                            else ("[" ++ str ++ "]"))
-                            ++ "}\n" ++
-                            spaces n ++"{\n" ++ toLatex' g (n+1) ++ "\n" ++ spaces n ++ "}"
-toLatex' (Par l r) n = spaces n ++ "\\gtPar{\n"++ toLatex' l (n+1) ++ "\n" ++ spaces n ++ "}\n"++spaces n ++"{\n" ++ toLatex' r (n+1) ++ "\n"++spaces n++"}"
-toLatex' (Comm p q xs) n | length xs == 1 = spaces n ++ "\\gtCommSingle{\\roleFmt{" ++ show p ++ "}}{\\roleFmt{" ++ show q ++ "}}{"++ show (fst (head xs))++"}{}\n"++spaces n++"{\n"++toLatex' (snd (head xs)) (n+1)++"\n"++ spaces n ++"}"
-                        | length xs > 1  = spaces n ++ "\\gtCommRaw{\\roleFmt{" ++ show p ++ "}}{\\roleFmt{" ++ show q ++ "}}\n"++spaces n ++"{\n"++spaces n++"\\begin{array}{l}\n" ++ toLatexChoices xs (n+1)++ "\n"++spaces n ++ "\\end{array}\n"++spaces n++"}"
-
-toLatexChoices :: (Show v, Show r, Show l) => [(l, Global v r l)] -> Int -> String
-toLatexChoices [(label, g)] n = spaces n ++ "\\gtCommChoice{" ++ show label ++ "}{}\n"++spaces n++"{\n" ++ toLatex' g (n+1) ++ "\n"++spaces n++"}"
-toLatexChoices ((label, g):xs) n = spaces n ++ "\\gtCommChoice{" ++ show label ++ "}{}\n"++spaces n ++"{\n" ++ toLatex' g (n+1) ++ "\n"++spaces n++"}\n"++spaces n ++"\\\\\n" ++ toLatexChoices xs n
 
 spaces :: Int -> String
 spaces n = take (4*n) (repeat ' ')

@@ -5,10 +5,19 @@ import scala.collection.mutable.{Map as MMap}
 import scala.collection.immutable.Map
 import scala.collection.mutable.Queue
 
+/** Namespace for global types. */
 object Types:
     
+    /** Global Type trait */
     sealed trait GlobalType:
+        /** Size of global type.
+          * @return number of nodes in the type graph of the global type.
+          */
         def size: Int
+
+        /** Roles of global type.
+          * @return set of roles, represented as integers, occurring in the global type.
+          */
         def roles: Set[Int]
 
     case object End extends GlobalType:
@@ -30,6 +39,7 @@ object Types:
         def size: Int = choices.foldRight(1)( _._2.size + _ )
         def roles: Set[Int] = choices.foldRight(Set(source,dest))( _._2.roles.union(_) )
 
+    /** Node trait for type graphs */
     sealed trait Node
 
     object Empty extends Node
@@ -42,6 +52,10 @@ object Types:
 
     case class Choice(source: Int, dest: Int, choices: List[Tuple2[Int,Int]]) extends Node
 
+    /** Removes recursion constructors from the head of a global type.
+      * @param g is the GlobalType to be 'stripped'.
+      * @return (g2, xs) where g2 is the continuation of g having removed recursions at the head and xs is the list of recursive variable that where removed.
+      */
     private def strip(g: GlobalType): Tuple2[GlobalType, List[Int]] =
         g match
             case Rec(id, cont) =>
@@ -49,6 +63,10 @@ object Types:
                 (res._1,id :: res._2)
             case _ => (g,List())
 
+    /** Converts a closed and well-formed global type to a type graph.
+      * @param g is the closed and well-formed global type.
+      * @return is the type graph where index 0 represents g.
+      */
     def typeToGraph(g: GlobalType): Array[Node] =
 
         sealed trait StackCommands
@@ -101,6 +119,10 @@ object Types:
                         case Rec(id, cont) => ()
         graph
 
+    /** Inverts the edges of a type graph.
+      * @param graph is the type graph to be inverted.
+      * @return is the inverted graph where node i has adjacent nodes given in index i of the array.
+      */
     def invertGraph(graph: Array[Node]): Array[List[Int]] =
         var invert: Array[List[Int]] = Array.fill(graph.size)(List.empty)
         for i <- 0 until graph.size do
@@ -114,8 +136,12 @@ object Types:
                 case _ => ()
         invert
 
+    /** Determines the subgraph of a type graph of nodes that can reach a node containing a specified role.
+      * @param graph is the type graph.
+      * @param role is the role.
+      * @return is a subgraph mask for graph.
+      */
     def roleSubgraph(graph: Array[Node], role: Int): Array[Boolean] =
-        //nodes where role \in \roles{G}
         var subgraph: Array[Boolean] = Array.fill(graph.size)(false)
         val invert: Array[List[Int]] = invertGraph(graph)
         var containsRole: List[Int] = List.empty
@@ -135,8 +161,16 @@ object Types:
                 stack = i :: stack
         subgraph
 
+    /** Message class.
+      * These are the elements of the language alphabet.
+      */
     case class Message(source: Int, dest: Int, label: Int)
 
+    /** Determines which global types, represented by nodes in a type graph, can make a specified transition.
+      * @param graph is the type graph.
+      * @param m is the transition label.
+      * @return is a subgraph mask.
+      */
     def transition(graph: Array[Node], m: Message): Array[Boolean] =
         val invert = invertGraph(graph)
         var active: Array[Boolean] = Array.fill(graph.size)(false)
@@ -161,7 +195,12 @@ object Types:
                         active(i) = true
                         stack = i :: stack
         active
-                        
+
+    /** Determines if a word is in the trace of a global type.
+      * @param g is the closed and well-formed global type.
+      * @param w is the word.
+      * @return the truth value of w in Tr(g).
+      */
     def inTrace(g: GlobalType, w: Array[Message]): Boolean =
         val graph = typeToGraph(g)
         // 0 is g
@@ -245,6 +284,9 @@ object Types:
                         false
         inTraceMask(0, 0, w.size)
 
+    /** Namespace for examples.
+      * Depreciated in favour of example files.
+      */
     object Examples:
         //language (0->1:0+0->1:1)* | (2->3:2)*
         //exponential time to decide (2->3:2)^n

@@ -5,7 +5,9 @@ import java.nio.file.{Files,Paths}
 
 object Main:
 
+  /** Main entry point. */
   def main(args: Array[String]): Unit =
+    //reads arguments from files where indicated
     var args2 = args.toList
     var args3: List[String] = List.empty
 
@@ -38,6 +40,8 @@ object Main:
             Parser.Processes.parseSession(args3(1)) match
               case Right(err) => println(err)
               case Left(m) =>
+                //Attempt typing for each of the four main projections
+                //Variant of excluding parallel composition is a syntactic restriction and is unnecessary to include here since users input the global types.
                 val projections = List(
                     ("plain coinductive", (g => Types.projectContextGraph(Types.plainCoinductiveGraph, g))),
                     ("full coinductive",(g => Types.projectContextGraph(Types.fullCoinductiveGraph, g))),

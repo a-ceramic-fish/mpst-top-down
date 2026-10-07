@@ -6,10 +6,19 @@ import scala.collection.immutable.Map
 import scala.collection.mutable.Queue
 import java.io.{FileWriter,File}
 
+/** Namespace for types and their algorithms */
 object Types:
     
+    /** Global Type trait */
     sealed trait GlobalType:
+        /** Size of global type.
+          * @return number of nodes in the type graph of the global type.
+          */
         def size: Int
+
+        /** Roles of global type.
+          * @return set of roles, represented as integers, occurring in the global type.
+          */
         def roles: Set[Int]
 
     case object End extends GlobalType:
@@ -39,6 +48,7 @@ object Types:
              (lbl, cont) => "\n  m_" ++ lbl.toString ++ " . " ++ cont.toString.replaceAll("\n", "\n  ")
         ).mkString(",") ++ "\n}"
 
+    /** Node trait for type graphs */
     sealed trait Node
 
     object Empty extends Node
@@ -51,6 +61,10 @@ object Types:
 
     case class Choice(source: Int, dest: Int, choices: List[Int]) extends Node
 
+    /** Removes recursion constructors from the head of a global type.
+      * @param g is the GlobalType to be 'stripped'.
+      * @return (g2, xs) where g2 is the continuation of g having removed recursions at the head and xs is the list of recursive variable that where removed.
+      */
     private def strip(g: GlobalType): Tuple2[GlobalType, List[Int]] =
         g match
             case Rec(id, cont) =>
@@ -58,8 +72,13 @@ object Types:
                 (res._1,id :: res._2)
             case _ => (g,List())
 
+    /** Converts a closed and well-formed global type to a type graph.
+      * @param g is the closed and well-formed global type.
+      * @return is the type graph where index 0 represents g.
+      */
     def typeToGraph(g: GlobalType): Array[Node] =
 
+        //Constructs type graph by DFS over g
         sealed trait StackCommands
         case class Handle(global: GlobalType, parent: Int) extends StackCommands
         case class Remove(id: Int) extends StackCommands
@@ -110,11 +129,22 @@ object Types:
                         case Rec(id, cont) => ()
         graph
 
+    /** Identifies the nodes in a type graph where a specified role can be reached and does not appear in said node.
+      * @param graph is the type graph.
+      * @param role is the role.
+      * @return is an array of Booleans of size graph.size, which is true at index i iff role can be reached from node i and node i does not include role.
+      */
     def roleReachableSubgraph(graph: Array[Node], role: Int): Array[Boolean] =
-        //nodes where role \in \roles{G} and role is not in the constructor
+        //Performs DFS
+
         var subgraph: Array[Boolean] = Array.fill(graph.size)(false)
+
+        //invert the edges
         var invert: Array[List[Int]] = Array.fill(graph.size)(List.empty)
+
+        //recall which nodes contain role
         var containsRole: List[Int] = List.empty
+
         for i <- 0 until graph.size do
             graph(i) match
                 case Parallel(left, right) =>
@@ -137,12 +167,23 @@ object Types:
         for i <- containsRole do subgraph(i) = false
         subgraph
 
+    /** Identifies the nodes in a type graph where a specified role1 -> role2 can be reached and does not appear in said node.
+      * @param graph is the type graph.
+      * @param role1 is the sender role.
+      * @param role2 is the receiving role.
+      * @return is an array of Booleans of size graph.size, which is true at index i iff role1 -> role2 can be reached from node i and node i does not include role1 -> role2.
+      */
     def weakReachableSubgraph(graph: Array[Node], role1: Int, role2: Int): Array[Boolean] =
-        //nodes where weak(G, role1, role2) is true and constructor is not role1->role2
+        //Performs DFS
+
         var subgraph: Array[Boolean] = Array.fill(graph.size)(false)
+
         //invert will not move to nodes that deactivate weak(G, role1, role2) i.e. a->b where {a,b} \cap {role1,role2} != \emptyset
         var invert: Array[List[Int]] = Array.fill(graph.size)(List.empty)
+
+        //recall which nodes contain role1 -> role2
         var containsRole: List[Int] = List.empty
+
         for i <- 0 until graph.size do
             graph(i) match
                 case Parallel(left, right) =>
@@ -166,12 +207,21 @@ object Types:
         for i <- containsRole do subgraph(i) = false
         subgraph
 
+    /** Identifies the nodes in a type graph where a specified role can be reached as a receiver and does not appear in said node as a receiver.
+      * @param graph is the type graph.
+      * @param role is the role.
+      * @return is an array of Booleans of size graph.size, which is true at index i iff role1 -> role can be reached from node i and node i does not include role1 -> role.
+      */
     def receiveReachableSubgraph(graph: Array[Node], role: Int): Array[Boolean] =
-        //nodes where role \in rRoles and constructor is not role1->role
+        //performs DFS
+
         var subgraph: Array[Boolean] = Array.fill(graph.size)(false)
+
         //invert will not move to nodes that deactivate role \in rRoles i.e. a->b where role \in {a,b}
         var invert: Array[List[Int]] = Array.fill(graph.size)(List.empty)
+
         var containsRole: List[Int] = List.empty
+
         for i <- 0 until graph.size do
             graph(i) match
                 case Parallel(left, right) =>
@@ -195,12 +245,26 @@ object Types:
         for i <- containsRole do subgraph(i) = false
         subgraph
 
+    /** Checks if a global type is p-receive balanced.
+      * @param g is the global type to check.
+      * @param p is the role to check.
+      * @return is whether g is p-receive balanced.
+      */
     def receiveRoleBalanced(g: GlobalType, p: Int): Boolean = receiveRoleBalancedG(typeToGraph(g),p)
 
+    /** Checks if a global type is receive balanced.
+      * @param g is the global type to check.
+      * @return is whether g is receive balanced.
+      */
     def receiveBalanced(g: GlobalType): Boolean =
         val graph = typeToGraph(g)
         g.roles.forall( receiveRoleBalancedG(graph,_) )
 
+    /** Checks if a global type graph is p-receive balanced.
+      * @param g is the global type graph to check.
+      * @param p is the role to check.
+      * @return is whether g is p-receive balanced.
+      */
     def receiveRoleBalancedG(graph: Array[Node], role: Int): Boolean =
             var failure = false
             val subgraph = receiveReachableSubgraph(graph, role)
@@ -232,6 +296,11 @@ object Types:
             failure = failure || subgraphCycle(graph, roleSubgraph)
             !failure
 
+    /** Identifies the nodes in a type graph where a specified role can be reached as a sender and does not appear in said node as a sender.
+      * @param graph is the type graph.
+      * @param role is the role.
+      * @return is an array of Booleans of size graph.size, which is true at index i iff role -> role2 can be reached from node i and node i does not include role -> role2.
+      */
     def sendReachableSubgraph(graph: Array[Node], role: Int): Array[Boolean] =
         //nodes where role \in sRoles and constructor is not role->role2
         var subgraph: Array[Boolean] = Array.fill(graph.size)(false)
@@ -261,12 +330,26 @@ object Types:
         for i <- containsRole do subgraph(i) = false
         subgraph
 
+    /** Checks if a global type is p-send balanced.
+      * @param g is the global type to check.
+      * @param p is the role to check.
+      * @return is whether g is p-send balanced.
+      */
     def sendRoleBalanced(g: GlobalType, p: Int): Boolean = sendRoleBalancedG(typeToGraph(g),p)
 
+    /** Checks if a global type is send balanced.
+      * @param g is the global type to check.
+      * @return is whether g is send balanced.
+      */
     def sendBalanced(g: GlobalType): Boolean =
         val graph = typeToGraph(g)
         g.roles.forall( sendRoleBalancedG(graph,_) )
 
+    /** Checks if a global type graph is p-send balanced.
+      * @param g is the global type graph to check.
+      * @param p is the role to check.
+      * @return is whether g is p-send balanced.
+      */
     def sendRoleBalancedG(graph: Array[Node], role: Int): Boolean =
             var failure = false
             val subgraph = sendReachableSubgraph(graph, role)
@@ -298,8 +381,16 @@ object Types:
             failure = failure || subgraphCycle(graph, roleSubgraph)
             !failure
 
+    /** Checks if a global type is weak balanced.
+      * @param g is the global type to check.
+      * @return is whether g is weak balanced.
+      */
     def weakBalanced(g: GlobalType): Boolean = weakBalancedG(typeToGraph(g),g.roles)
 
+    /** Checks if a global type graph is weak balanced.
+      * @param g is the global type graph to check.
+      * @return is whether g is weak balanced.
+      */
     def weakBalancedG(graph: Array[Node], roles: Set[Int]): Boolean =
         var failure = false
         for
@@ -362,6 +453,11 @@ object Types:
             failure = failure || subgraphCycle(graph, qSubgraph)
         !failure
 
+    /** Checks if a subgraph of a type graph contains a cycle.
+      * @param graph is the graph.
+      * @param subgraph is a subgraph mask for graph.
+      * @return is whether subgraph of graph has a cycle.
+      */
     def subgraphCycle(graph: Array[Node], subgraph: Array[Boolean]): Boolean =
             var cycle = false
             var visited: Array[Boolean] = Array.fill(graph.size)(false)
@@ -394,8 +490,16 @@ object Types:
                                     case _ => ()
             cycle
 
+    /** Checks if a global type is balanced.
+      * @param g is the global type to check.
+      * @return is whether g is balanced.
+      */
     def balanced(g: GlobalType): Boolean = balancedG(typeToGraph(g),g.roles)
 
+    /** Checks if a global type graph is balanced.
+      * @param g is the global type graph to check.
+      * @return is whether g is balanced.
+      */
     def balancedG(graph: Array[Node], roles: Set[Int]): Boolean =
         var failure = false
         for p <- roles do
@@ -404,6 +508,9 @@ object Types:
             failure = failure || subgraphCycle(graph, subgraph)
         !failure
 
+    /** Namespace for examples.
+      * Depreciated for exampe files.
+      */
     object Examples:
 
         def recTwoBuyers: GlobalType =
@@ -528,7 +635,9 @@ object Types:
 
         val mxBean = java.lang.management.ManagementFactory.getPlatformMXBean(classOf[java.lang.management.ThreadMXBean])
 
-
+/** Performs all checks for balancedness and outputs on standard output.
+  * @param g is the global type to check.
+  */
 def check(g: Types.GlobalType): Unit =
             println("Balanced:")
             println(Types.balanced(g))

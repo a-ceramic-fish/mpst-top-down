@@ -11,6 +11,7 @@ sealed trait Mode
 case object Send extends Mode
 case object Recv extends Mode
 
+/** Parser class for types, processes and sessions. */
 class TypeParser extends RegexParsers:
 
     //identifiers are lowercase alphanumeric strings possibly including '_' and '''
@@ -41,7 +42,7 @@ class TypeParser extends RegexParsers:
                     idInt
     }
 
-            //basic types
+    //basic types
     def basic: Parser[TypingSystem.BasicType] =
         "Int" ^^ { _ => TypingSystem.BasicInt } |
         "Bool" ^^ { _ => TypingSystem.BasicBool } |
@@ -50,8 +51,10 @@ class TypeParser extends RegexParsers:
 
     def mode: Parser[Mode] = "!" ^^ { _ => Send } | "?" ^^ { _ => Recv }
 
+    /** Namespace for parsing global types. */
     object Types:
 
+        /** GlobalType trait. */
         sealed trait GlobalType
         case object End extends GlobalType
         case class RecVar(id: Int) extends GlobalType
@@ -59,6 +62,26 @@ class TypeParser extends RegexParsers:
         case class Par(left: GlobalType, right: GlobalType) extends GlobalType
         case class Comm(choices: List[Tuple5[Int, Int, Int, TypingSystem.BasicType, GlobalType]]) extends GlobalType
 
+        /** Determines the set of roles of a global type.
+          * @param g is the global type.
+          * @return is roles(g).
+          */
+        def getRoles(g: GlobalType): Set[Int] =
+            var set: Set[Int] = Set.empty
+            def helper(g: GlobalType): Unit = g match
+                case End => ()
+                case RecVar(_) => ()
+                case Rec(_,cont) => helper(cont)
+                case Par(left,right) =>
+                    helper(left)
+                    helper(right)
+                case Comm(choices) => for (p,q,_,_,cont) <- choices do
+                    set = set + p + q
+                    helper(cont)
+            helper(g)
+            set
+
+        /** WellFormedResult trait indicating the possible issues with a parsed global type. */
         sealed trait WellFormedResult
         case object WellFormed extends WellFormedResult
         case object NotClosed extends WellFormedResult
@@ -66,7 +89,12 @@ class TypeParser extends RegexParsers:
         case object NotDirected extends WellFormedResult
         case object ParallelNotClosed extends WellFormedResult
         case object LabelsIndistinct extends WellFormedResult
+        case object ParallelSharedRole extends WellFormedResult
 
+        /** Converts a global type to a global type from the TypingSystem namespace.
+          * @param g is the global type to convert assuming wellFormed(g).
+          * @return the corresponding global type from the TypingSystem namespace.
+          */
         def toTypes(g: GlobalType): TypingSystem.GlobalType = g match
             case End => TypingSystem.End
             case RecVar(id) => TypingSystem.RecVar(id)
@@ -83,6 +111,12 @@ class TypeParser extends RegexParsers:
                     if choice._1 == role2 then choice21 = choice21.updated(choice._3, (choice._4, toTypes(choice._5)))
                 TypingSystem.Comm(role1,role2, choice12, choice21)
 
+        /** Checks if a global type is well formed and closed.
+          * @param g is the global type.
+          * @param boundVars (default MSet.empty) is the set of variables that may occur free.
+          * @param unguardedVars (default MSet.empty) is the set of variables that cannot occur prior to a communication.
+          * @return a value of type WellFormedResult.
+          */
         def wellFormed(g: GlobalType, boundVars: MSet[Int] = MSet.empty, unguardedVars: MSet[Int] = MSet.empty): WellFormedResult = g match
             case End => WellFormed
             case RecVar(id) => if unguardedVars.contains(id) then NotGuarded
@@ -97,13 +131,15 @@ class TypeParser extends RegexParsers:
                 res
             case Par(left, right) => wellFormed(left) match
                 case WellFormed => wellFormed(right) match
-                    case WellFormed => WellFormed
+                    case WellFormed =>
+                        if getRoles(left).intersect(getRoles(right)).isEmpty then WellFormed
+                        else ParallelSharedRole
                     case NotClosed => ParallelNotClosed
                     case res: WellFormedResult => res
                 case NotClosed => ParallelNotClosed
                 case res: WellFormedResult => res
             case Comm(choices) =>
-                val isDirected = ( choices.map(_._1).toSet ++ choices.map(_._2).toSet ).size == 2
+                val isDirected = ( choices.map(_._1).toSet ++ choices.map(_._2).toSet ).size == 2 && choices.forall( x => x._1 != x._2 )
 
                 val actions = choices.map( (a,b,c,_,_) => (a,b,c) )
                 val isDistinct = actions.distinct.size == actions.size
@@ -162,11 +198,14 @@ class TypeParser extends RegexParsers:
                 case NotDirected => Right("Global type is not directed")
                 case ParallelNotClosed => Right("Global type contains a parallel composition with components that are not closed")
                 case LabelsIndistinct => Right("Global type has a communication with indistinct actions")
+                case ParallelSharedRole => Right("Global type contains a parallel composition with components that share a participant")
                 case WellFormed => Left(toTypes(g))
             case failure => Right("Global type cannot be parsed")
 
+    /** Namespace for parsing processes. */
     object Processes:
 
+        /** Process trait. */
         sealed trait Process
 
         case object NilProc extends Process
@@ -175,12 +214,17 @@ class TypeParser extends RegexParsers:
         case class CondProc( e: Calculus.Expression, trueProc: Process, falseProc: Process ) extends Process
         case class SumProc( choices: List[Either[Tuple4[Int,Int,Int,Process],Tuple4[Int,Int,Calculus.Expression, Process]]] ) extends Process
 
+        /** WellFormedResult trait indicating the possible issues with a parsed process. */
         sealed trait WellFormedResult
         case object WellFormed extends WellFormedResult
         case object NotGuarded extends WellFormedResult
         case object NotDirected extends WellFormedResult
         case object LabelsIndistinct extends WellFormedResult
 
+        /** Converts a process to a process from the Calculus namespace.
+          * @param p is the process to convert assuming wellFormed(p).
+          * @return the corresponding process from the Calculus namespace.
+          */
         def toCalculus(p: Process): Calculus.Process = p match
             case NilProc => Calculus.NilProc
             case VarProc(id) => Calculus.VarProc(id)
@@ -200,6 +244,11 @@ class TypeParser extends RegexParsers:
 
                 Calculus.SumProc(subject, extChoices, intChoices)
 
+        /** Checks if a process is well formed.
+          * @param p is the process.
+          * @param unguardedVars (default MSet.empty) is the set of process variables that cannot occur prior to a sum constructor.
+          * @return a value of type WellFormedResult.
+          */
         def wellFormed(p: Process, unguardedVars: MSet[Int] = MSet.empty): WellFormedResult = p match
             case NilProc => WellFormed
             case VarProc(id) => if unguardedVars.contains(id) then NotGuarded else WellFormed

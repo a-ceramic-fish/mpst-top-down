@@ -7,10 +7,13 @@ import scala.collection.mutable.Queue
 import scala.math
 import java.io.{FileWriter,File}
 
+/** Namespace for the calculus. */
 object Calculus:
 
+    /** Expression trait. */
     sealed trait Expression
 
+    /** Value trait. */
     sealed trait Value extends Expression
     case class IntValue( value: Int ) extends Value:
         override def toString: String = value.toString
@@ -34,18 +37,25 @@ object Calculus:
     case class ExprNeg( e: Expression ) extends Expression:
         override def toString: String = " neg " ++ e.toString
 
+    /** Process trait. */
     sealed trait Process
 
     private var labelStrings: Map[Int, String] = Map()
 
     private def labelToString( label: Int ): String = labelStrings.getOrElse( label, "m"++ ("'"*label) )
 
+    /** Sets string identifiers for message labels.
+      * @param mp is a map from integers representing labels to corresponding strings.
+      */
     def setLabels( mp: Map[Int, String] ): Unit = labelStrings = mp
 
     private var roleStrings: Map[Int, String] = Map()
 
     private def roleToString( role: Int ): String = roleStrings.getOrElse( role, "p_("++role.toString++")" )
     
+    /** Sets string identifiers for participants.
+      * @param mp is a map from integers representing participants to corresponding strings.
+      */
     def setRoles( mp: Map[Int, String] ): Unit = roleStrings = mp
 
     case object NilProc extends Process:
@@ -69,6 +79,9 @@ object Calculus:
                     "  " ++ roleString ++ " ! " ++ labelToString(label) ++ "< " ++ expr.toString ++ " > . " ++ cont.toString.replaceAll("\n", "\n  ")
             )).mkString(" +\n") ++ "\n)"
 
+    /** Namespace for examples.
+      * Depreciated in favour of example files.
+      */
     object Examples:
 
         val OAuth2Roles = Map(
@@ -1192,10 +1205,20 @@ object Calculus:
             )
         )
 
+/** Namespace for global types. */
 object Types:
 
+    /** Global type trait. */
     sealed trait GlobalType:
+
+        /** Computes the size of the type graph.
+          * @return number of nodes in the type graph of this.
+          */
         def size: Int
+
+        /** Computes the set of roles in this.
+          * @return roles(this).
+          */
         def roles: Set[Int]
 
     case object End extends GlobalType:
@@ -1227,8 +1250,19 @@ object Types:
                     choice21.map( (lbl, cont) => "p_(" ++ role2.toString ++ ") -> p_(" ++ role1.toString ++ "):m" ++ "'"*lbl ++ "." ++cont.toString )
                 ).mkString(", ") ++ " }"
 
+    /** Annotated global type trait.
+      * Similar to global type trait but annotates each node by its role set and free variable set.
+      */
     sealed trait AnnotatedGlobalType:
+
+        /** Returns the set of roles in this.
+          * @return roles(this).
+          */
         def roles: Set[Int]
+
+        /** Returns the set of free variables in this.
+          * @return fv(this).
+          */
         def fv: Set[Int]
 
     case object AEnd extends AnnotatedGlobalType:
@@ -1251,31 +1285,7 @@ object Types:
         def roles: Set[Int] = roleSet
         def fv: Set[Int] = freeVar
 
-    sealed trait PartitionGlobalType:
-        def roles: Map[Int,Int]
-        //map from roles to partition
-        def fv: Set[Int]
-
-    case object PEnd extends PartitionGlobalType:
-        def roles: Map[Int,Int] = Map()
-        def fv: Set[Int] = Set()
-
-    case class PRecVar(id: Int) extends PartitionGlobalType:
-        def roles: Map[Int,Int] = Map()
-        def fv: Set[Int] = Set(id)
-
-    case class PRec(id: Int, cont: PartitionGlobalType, roleMap: Map[Int,Int], freeVar: Set[Int]) extends PartitionGlobalType:
-        def roles: Map[Int,Int] = roleMap
-        def fv: Set[Int] = freeVar
-
-    case class PPar(left: PartitionGlobalType, right: PartitionGlobalType, roleMap: Map[Int,Int]) extends PartitionGlobalType:
-        def roles: Map[Int,Int] = roleMap
-        def fv: Set[Int] = Set()
-
-    case class PComm(role1: Int, role2: Int, choice12: Map[Int, PartitionGlobalType], choice21: Map[Int, PartitionGlobalType], roleMap: Map[Int,Int], freeVar: Set[Int]) extends PartitionGlobalType:
-        def roles: Map[Int,Int] = roleMap
-        def fv: Set[Int] = freeVar
-
+    /** Global type graph node trait. */
     sealed trait Node
 
     object Empty extends Node
@@ -1288,6 +1298,7 @@ object Types:
 
     case class Choice(role1: Int, role2: Int, choice12: Map[Int,Int], choice21: Map[Int,Int]) extends Node
 
+    /** Local type graph node trait. */
     sealed trait LNode
 
     case object LEmpty extends LNode
@@ -1296,7 +1307,12 @@ object Types:
 
     case class LChoice(subject: Int, extChoices: Map[Int,Int], intChoices: Map[Int,Int]) extends LNode
 
+    /** Local type trait. */
     sealed trait LocalType:
+
+        /** Computes the size of the corresponding local type graph.
+          * @return the size of the type graph of this.
+          */
         def size: Int
 
     case object LEnd extends LocalType:
@@ -1332,6 +1348,10 @@ object Types:
             for (_,cont) <- intChoices do acc += cont.size
             acc
 
+    /** Computes the plain inductive merge.
+      * @param types is the set of types to merge.
+      * @return Some(t) if merge(types) = {t} and None if merge(types) = {}.
+      */
     def plainInductiveMerge( types: Set[LocalType] ): Option[LocalType] =
         if types.isEmpty then
             None
@@ -1342,6 +1362,10 @@ object Types:
             else
                 None
 
+    /** Computes the full inductive merge.
+      * @param types is the set of types to merge.
+      * @return Some(t) if merge(types) = {t} and None if merge(types) = {}.
+      */
     def fullInductiveMerge( types: Set[LocalType] ): Option[LocalType] =
         if types.isEmpty then
             None
@@ -1416,6 +1440,10 @@ object Types:
                         else
                             Some(LComm(subject, extChoices3, intChoices3))
 
+    /** Adds roles and free variable annotations to a global type.
+      * @param g is the global type.
+      * @return g with annotations.
+      */
     def annotateGlobal(g: GlobalType): AnnotatedGlobalType =
         g match
             case End => AEnd
@@ -1446,175 +1474,21 @@ object Types:
                 ).toMap
                 AComm(role1,role2,achoice12,achoice21, roles, fv)
 
-    def combinePartitions( p1: Map[Int,Int], p2: Map[Int,Int] ): Map[Int,Int] =
-        var newP = p2
-        for (role, pId) <- p1 do
-            newP.get(role) match
-                case None =>
-                    newP.get(role) match
-                        case None =>
-                            newP = newP.updated( role, pId ).updated( pId, pId )
-                        case Some(pId2) =>
-                            newP = newP.updated( role, pId2 )
-                case Some(pId2) =>
-                    newP.get(pId) match
-                        case None =>
-                            newP = newP.updated( pId, pId2 )
-                        case Some(pId3) =>
-                            if pId2 != pId3 then
-                                newP = newP.view.mapValues( x => if x == pId2 then pId3 else x ).toMap
-        newP    
-
-    def partitionGlobal(g: GlobalType): PartitionGlobalType =             
-        g match
-            case End => PEnd
-            case RecVar(id) => PRecVar(id)
-            case Par(left, right) =>
-                val pleft = partitionGlobal(left)
-                val pright = partitionGlobal(right)
-                PPar(pleft, pright, pleft.roles ++ pright.roles)
-            case Rec(id, cont) =>
-                val pcont = partitionGlobal(cont)
-                PRec(id, pcont, pcont.roles, pcont.fv - id)
-            case Comm(role1, role2, choice12, choice21) =>
-                var roles: Map[Int,Int] = Map( (role1, role1 min role2), (role2, role1 min role2) )
-                var fv: Set[Int] = Set()
-                val pchoice12 = choice12.view.mapValues(
-                    cont =>
-                        val pcont = partitionGlobal(cont)
-                        roles = combinePartitions( roles, pcont.roles )
-                        fv = fv ++ pcont.fv
-                        pcont
-                ).toMap
-                val pchoice21 = choice21.view.mapValues(
-                    cont =>
-                        val pcont = partitionGlobal(cont)
-                        roles = combinePartitions( roles, pcont.roles )
-                        fv = fv ++ pcont.fv
-                        pcont
-                ).toMap
-                PComm(role1,role2,pchoice12,pchoice21, roles, fv)
-
-    def selectPartition( g: PartitionGlobalType, partition: Map[Int,Int], pIds: Set[Int] ): Map[Int, PartitionGlobalType] =
-        //assuming g is balanced
-        g match
-            case PEnd => pIds.map( x => (x,PEnd) ).toMap
-            case PRecVar(id) => pIds.map( x => (x,PRecVar(id)) ).toMap
-            case PRec(id, cont, roleMap, freeVar) =>
-                selectPartition( cont, partition, pIds ).map( (part, res) =>
-                    if res == PRecVar(id) then
-                        (part, PEnd)
-                    else if res.fv.contains(id) then
-                        (part, PRec( id, res, res.roles, res.fv - id ))
-                    else
-                        (part, res)
-                )
-            case PPar(left, right, roleMap) =>
-                val leftm = selectPartition( left, partition, pIds )
-                val rightm = selectPartition( left, partition, pIds )
-                pIds.map(
-                    x =>
-                        val leftRes = leftm(x)
-                        val rightRes = rightm(x)
-                        if leftRes == PEnd then
-                            (x, rightRes)
-                        else if rightRes == PEnd then
-                            (x, leftRes)
-                        else
-                            (x, PPar(leftRes,rightRes,leftRes.roles ++ rightRes.roles))
-                ).toMap
-            case PComm(role1, role2, choice12, choice21, roleMap, freeVar) =>
-                val unrel = if choice12.isEmpty then choice21.head._2 else choice12.head._2
-                val otherRes = selectPartition( unrel, partition, pIds - partition(role1) )
-                
-                var newPart = Map( (role1,role1), (role2,role1) )
-                var free: Set[Int] = Set()
-                val newChoice12 = choice12.view.mapValues(
-                    cont =>
-                        val res = deleteOtherPartitions( cont, partition, partition(role1) )
-                        free = free ++ res.fv
-                        newPart = combinePartitions( newPart, res.roles )
-                        res
-                ).toMap
-                val newChoice21 = choice21.view.mapValues(
-                    cont =>
-                        val res = deleteOtherPartitions( cont, partition, partition(role1) )
-                        free = free ++ res.fv
-                        newPart = combinePartitions( newPart, res.roles )
-                        res
-                ).toMap
-                val thisRes = PComm(role1,role2,newChoice12,newChoice21,newPart, free)
-                otherRes.updated( partition(role1), thisRes )
-
-    def deleteOtherPartitions( g: PartitionGlobalType, partition: Map[Int,Int], pId: Int ): PartitionGlobalType =
-        g match
-            case PEnd => PEnd
-            case PRecVar(id) => PRecVar(id)
-            case PRec(id, cont, roleMap, freeVar) =>
-                if roleMap.exists( _._2 == pId ) || !freeVar.isEmpty then
-                    val res = deleteOtherPartitions( cont, partition, pId )
-                    if res.fv.contains(id) then PRec(id, res, res.roles, res.fv - id)
-                    else res
-                else PEnd
-            case PPar(left, right, roleMap) =>
-                val leftRes = deleteOtherPartitions( left, partition, pId )
-                val rightRes = deleteOtherPartitions( right, partition, pId )
-                if leftRes == PEnd then rightRes
-                else if rightRes == PEnd then leftRes
-                else PPar(leftRes, rightRes, leftRes.roles ++ rightRes.roles)
-            case PComm(role1, role2, choice12, choice21, roleMap, freeVar) =>
-                if partition(role1) == pId then
-                    var newPart = Map( (role1,role1), (role2,role1) )
-                    var free: Set[Int] = Set()
-                    val newChoice12 = choice12.view.mapValues(
-                        cont =>
-                            val res = deleteOtherPartitions( cont, partition, partition(role1) )
-                            free = free ++ res.fv
-                            newPart = combinePartitions( newPart, res.roles )
-                            res
-                    ).toMap
-                    val newChoice21 = choice21.view.mapValues(
-                        cont =>
-                            val res = deleteOtherPartitions( cont, partition, partition(role1) )
-                            free = free ++ res.fv
-                            newPart = combinePartitions( newPart, res.roles )
-                            res
-                    ).toMap
-                    PComm(role1,role2,newChoice12,newChoice21,newPart, free)
-                else
-                    val cont = if choice12.isEmpty then choice21.head._2 else choice12.head._2
-                    deleteOtherPartitions( cont, partition, pId )
-
-    def recurseSplitToPar(g: PartitionGlobalType): GlobalType =
-        //assume g is closed
-        val parts = selectPartition( g, g.roles, g.roles.values.toSet ).view.mapValues(
-            g2 =>
-                g2 match
-                    case PPar(left, right, roleMap) => Par(recurseSplitToPar(left),recurseSplitToPar(right))
-                    case PComm(role1, role2, choice12, choice21, _, _) =>
-                        Comm(role1,role2, choice12.view.mapValues( recurseSplitToPar ).toMap, choice21.view.mapValues( recurseSplitToPar ).toMap)
-                    case _ => partitionToGlobal( g2 )
-        )
-        var res: GlobalType = End
-        for glb <- parts.values do
-            if res == End then res = glb
-            else res = Par(res, glb)
-        res
-
-    def partitionToGlobal(g: PartitionGlobalType): GlobalType =
-        g match
-            case PEnd => End
-            case PRecVar(id) => RecVar(id)
-            case PRec(id, cont, _, _) => Rec(id, partitionToGlobal(cont))
-            case PPar(left, right, _) => Par(partitionToGlobal(left), partitionToGlobal(right))
-            case PComm(role1, role2, choice12, choice21, _, _) => Comm(role1,role2,choice12.view.mapValues(partitionToGlobal).toMap,choice21.view.mapValues(partitionToGlobal).toMap)
-
-    def addParToGlobal(g: GlobalType): GlobalType =
-        recurseSplitToPar( partitionGlobal(g) )
-
+    /** Computes the inductive projection.
+      * @param merge is the merge operator used in the definition of the inductive projection.
+      * @param g is the global type to project.
+      * @param role is the role to project onto.
+      * @return is Some(t) if proj(g,role,t) and None if no such t exists.
+      */
     def inductiveProj(merge: Set[LocalType] => Option[LocalType], g: GlobalType, role: Int): Option[LocalType] =
         inductiveProjAnnot(merge, annotateGlobal(g), role)
-    
+
+    /** Computes the inductive projection.
+      * @param merge is the merge operator used in the definition of the inductive projection.
+      * @param g is the annotated global type to project.
+      * @param role is the role to project onto.
+      * @return is Some(t) if proj(g,role,t) and None if no such t exists.
+      */
     def inductiveProjAnnot(merge: Set[LocalType] => Option[LocalType], g: AnnotatedGlobalType, role: Int): Option[LocalType] =
         if g.roles.contains( role ) || !g.fv.isEmpty then
             g match
@@ -1657,15 +1531,47 @@ object Types:
         else
             Some(LEnd)
 
+    /** Computes the plain inductive projection.
+      * @param g is the annotated global type to project.
+      * @param role is the role to project onto.
+      * @return is Some(t) if proj(g,role,t) and None if no such t exists.
+      */
     def plainInductiveAnnot(g: AnnotatedGlobalType, role: Int): Option[LocalType] = inductiveProjAnnot( plainInductiveMerge, g, role )
+
+    /** Computes the full inductive projection.
+      * @param g is the annotated global type to project.
+      * @param role is the role to project onto.
+      * @return is Some(t) if proj(g,role,t) and None if no such t exists.
+      */
     def fullInductiveAnnot(g: AnnotatedGlobalType, role: Int): Option[LocalType] = inductiveProjAnnot( fullInductiveMerge, g, role )
+
+    /** Computes the plain inductive projection.
+      * @param g is the global type to project.
+      * @param role is the role to project onto.
+      * @return is Some(t) if proj(g,role,t) and None if no such t exists.
+      */
     def plainInductive(g: GlobalType, role: Int): Option[LocalType] = inductiveProj( plainInductiveMerge, g, role )
+
+    /** Computes the full inductive projection.
+      * @param g is the global type to project.
+      * @param role is the role to project onto.
+      * @return is Some(t) if proj(g,role,t) and None if no such t exists.
+      */
     def fullInductive(g: GlobalType, role: Int): Option[LocalType] = inductiveProj( fullInductiveMerge, g, role )
 
+    /** Computes the projection of a global type onto a context.
+      * @param proj is the projection function.
+      * @param g is the annotated global type to project.
+      * @return is a typing context with domain roles(g) with Option types, where None means that the type does not project onto the role.
+      */
     def projectContextAnnot(proj: (AnnotatedGlobalType, Int) => Option[LocalType],g: GlobalType): Map[Int, Option[LocalType]] =
         val annotG = annotateGlobal(g)
         g.roles.map( role => (role,proj(annotG, role)) ).toMap
 
+    /** Removes recursion constructors from the head of a global type.
+      * @param g is the GlobalType to be 'stripped'.
+      * @return (g2, xs) where g2 is the continuation of g having removed recursions at the head and xs is the list of recursive variable that where removed.
+      */
     private def strip(g: GlobalType): Tuple2[GlobalType, List[Int]] =
         g match
             case Rec(id, cont) =>
@@ -1673,6 +1579,10 @@ object Types:
                 (res._1,id :: res._2)
             case _ => (g,List())
 
+    /** Converts a closed and well-formed global type to a type graph.
+      * @param g is the closed and well-formed global type.
+      * @return is the type graph where index 0 represents g.
+      */
     def typeToGraph(g: GlobalType): Array[Node] =
 
         sealed trait StackCommands
@@ -1731,6 +1641,10 @@ object Types:
                         case Rec(id, cont) => ()
         graph
 
+    /** Inverts the edges of a type graph.
+      * @param graph is the type graph to be inverted.
+      * @return is the inverted graph where node i has adjacent nodes given in index i of the array.
+      */
     def invertGraph(graph: Array[Node]): Array[List[Int]] =
         var invert: Array[List[Int]] = Array.fill(graph.size)(List.empty)
         for i <- 0 until graph.size do
@@ -1746,6 +1660,11 @@ object Types:
                 case _ => ()
         invert
 
+    /** Computes a local type from a local type graph.
+      * @param graph is the local type graph.
+      * @param head is the node that represents the type to be computed.
+      * @return a local type corresponding to node head in graph.
+      */
     def graphToLocalPar(graph: Array[LNode], head: Int): LocalType =
         var seen: Array[Boolean] = Array.fill(graph.size)(false)
         var isRec: Array[Boolean] = Array.fill(graph.size)(false)
@@ -1768,6 +1687,10 @@ object Types:
                         result
         nodeToLocal(head)
 
+    /** Computes a local type from a local type graph.
+      * @param graph is the local type graph.
+      * @return a local type corresponding to node 0 in graph.
+      */
     def graphToLocal(graph: Array[LNode]): LocalType =
         var seen: Array[Boolean] = Array.fill(graph.size)(false)
         var isRec: Array[Boolean] = Array.fill(graph.size)(false)
@@ -1790,6 +1713,10 @@ object Types:
                         result
         nodeToLocal(0)
 
+    /** Computes a local type graph from a local type.
+      * @param t is the local type.
+      * @return a local type graph where node 0 corresponds to t.
+      */
     def localToGraph(t: LocalType): Array[LNode] =
         //produce a local type graph with 0 being the head
         var graph: Array[LNode] = Array.fill(t.size)(LEmpty)
@@ -1830,6 +1757,11 @@ object Types:
         partLocalToGraph(t)
         graph
 
+    /** Decides subtyping between local type graphs.
+      * @param t1 = (i1, graph1) is an index and a local type graph.
+      * @param t2 = (i2, graph2) is an index and a local type graph.
+      * @return the truth value of t1 <= t2, where <= is subtyping on the local types corresponding with node i1 in graph1 and node i2 in graph2.
+      */
     def subtype( t1: Tuple2[Int, Array[LNode]], t2: Tuple2[Int, Array[LNode]] ): Boolean =
         val graph1 = t1._2
         val graph2 = t2._2
@@ -1870,6 +1802,11 @@ object Types:
                 case _ => fail = true
         !fail
 
+    /** Computes an infinum with respect to subtyping of a set of nodes in a local type graph, if one exists.
+      * @param set is the set of nodes.
+      * @param graph is the type graph containing the nodes.
+      * @return is Some( graph2 ) where node 0 in graph2 represents the greatest local type that is a subtyping of the types corresponding to nodes in set, if one exists.
+      */
     def localInf( set: Set[Int], graph: Array[LNode] ): Option[ Array[LNode] ] =
         val num = graph.size
         def subsetToInt( s: Set[Int] ): Int =
@@ -1947,6 +1884,11 @@ object Types:
                     case _ => result( newIndexes(oldIndex) ) = node
             Some(result)
 
+    /** Makes a complete guess of the plain coinductive projection of a global type graph.
+      * @param graph is the global type graph.
+      * @param role is the role to be projected.
+      * @return graph2 is such that proj(graph, role, graph2) if graph can be projected onto role.
+      */ 
     def plainCoinductiveGuess(graph: Array[Node], role: Int): Array[LNode] =
         val invert = invertGraph(graph)
         //for each node, record one of the next nodes containing role if one exists
@@ -2042,6 +1984,11 @@ object Types:
                 tempLocal(id) = LChoice(subject, recvList.toMap, sendList.toMap)
         tempLocal.take(count).toArray
 
+    /** Computes the nodes of a global type graph that can reach a role.
+      * @param graph is the global type graph.
+      * @param role is the role to be reached.
+      * @return is the subgraph mask of graph corresponding to global types g with role in roles(g).
+      */
     def reachRole(graph: Array[Node], role: Int): Array[Boolean] =
         val invert = invertGraph(graph)
         var reach = Array.fill(graph.size)(false)
@@ -2063,6 +2010,12 @@ object Types:
             
         reach
 
+    /** Decides an instance of the plain coinductive projection on type graphs.
+      * @param gGraph is the global type graph.
+      * @param lGraph is the local type graph.
+      * @param role is the role.
+      * @return the truth value of proj(gGraph, role, lGraph).
+      */
     def checkPlainCoinductive(gGraph: Array[Node], lGraph: Array[LNode], role: Int): Boolean =
         val nodeRole = reachRole(gGraph, role)
 
@@ -2132,6 +2085,11 @@ object Types:
                             checked(gId)(lId) = true
         !failure
 
+    /** Computes the plain coinductive projection.
+      * @param graph is the global type graph.
+      * @param role is the role.
+      * @return Some(t) such that proj(graph, role, t) if graph projects onto role and None otherwise.
+      */
     def plainCoinductiveGraph(graph: Array[Node], role: Int): Option[LocalType] =
         val lGraph = plainCoinductiveGuess(graph, role)
         if checkPlainCoinductive(graph, lGraph, role) then
@@ -2139,9 +2097,19 @@ object Types:
         else
             None
 
+    /** Computes the plain coinductive projection.
+      * @param g is the global type.
+      * @param role is the role.
+      * @return Some(t) such that proj(g, role, t) if g projects onto role and None otherwise.
+      */
     def plainCoinductive(g: GlobalType, role: Int): Option[LocalType] =
         plainCoinductiveGraph(typeToGraph(g), role)
 
+    /** Computes the full coinductive projection using the subset construction method.
+      * @param graph is the global type graph.
+      * @param role is the role.
+      * @return Some(lGraph) such that proj(graph, role, lGraph) if graph projects onto role and None otherwise.
+      */
     def subsetConstruction(graph: Array[Node], role: Int): Option[Array[LNode]] =
         val hasRole = reachRole(graph, role)
         //every choice excluding role must be followed by either only nodes seeing role or only roles not seeing role
@@ -2312,18 +2280,36 @@ object Types:
         else 
             None
 
+    /** Computes the full coinductive projection.
+      * @param graph is the global type graph.
+      * @param role is the role.
+      * @return Some(t) such that proj(graph, role, t) if graph projects onto role and None otherwise.
+      */
     def fullCoinductiveGraph(graph: Array[Node], role: Int): Option[LocalType] =
         subsetConstruction(graph, role) match
             case Some(value) => Some(graphToLocal(value))
             case None => None
 
+    /** Computes the full coinductive projection.
+      * @param g is the global type.
+      * @param role is the role.
+      * @return Some(t) such that proj(g, role, t) if g projects onto role and None otherwise.
+      */
     def fullCoinductive(g: GlobalType, role: Int): Option[LocalType] =
         fullCoinductiveGraph(typeToGraph(g), role)
 
+    /** Computes the projection of a global type onto a context.
+      * @param proj is the projection function.
+      * @param g is the global type to project.
+      * @return is a typing context with domain roles(g) with Option types, where None means that the type does not project onto the role.
+      */
     def projectContextGraph(proj: (Array[Node], Int) => Option[LocalType],g: GlobalType): Map[Int, Option[LocalType]] =
         val graph = typeToGraph(g)
         g.roles.map( role => (role,proj(graph, role)) ).toMap
 
+    /** Namespace for examples.
+      * Depreciated in favour of example files.
+      */
     object Examples:
 
         val OAuth2 =
@@ -2495,8 +2481,10 @@ object Types:
                 )
             ),Map())
 
+/** Namespace for the typing system. */
 object TypingSystem:
 
+    /** Basic type/sort trait. */
     sealed trait BasicType
     case object BasicInt extends BasicType:
         override def toString: String = "<Int>"
@@ -2507,6 +2495,11 @@ object TypingSystem:
     case object BasicUnit extends BasicType:
         override def toString: String = ""
 
+    /** Bijection from Nat x BasicType to Nat.
+      * @param label is the non-negative integer.
+      * @param basic is the basic type.
+      * @return label2 is a non-negative integer such that raiseMessage(label2) = (label, basic).
+      */
     def flattenMessage( label: Int, basic: BasicType ): Int =
         (label << 2) | (
             basic match
@@ -2516,6 +2509,10 @@ object TypingSystem:
                 case BasicUnit => 3
         )
 
+    /** Bijection from Nat to Nat x BasicType.
+      * @param label is the non-negative integer.
+      * @return (label2, basic) such that flattenMessage(label2, basic) = label.
+      */
     def raiseMessage( label: Int ): Tuple2[Int, BasicType] =
         (label >> 2,
             (label & 3) match
@@ -2529,14 +2526,21 @@ object TypingSystem:
 
     private def labelToString( label: Int ): String = labelStrings.getOrElse( label, "m"++ ("'"*label) )
 
+    /** Sets string identifiers for message labels.
+      * @param mp is a map from integers representing labels to corresponding strings.
+      */
     def setLabels( mp: Map[Int, String] ): Unit = labelStrings = mp
 
     private var roleStrings: Map[Int, String] = Map()
 
     private def roleToString( role: Int ): String = roleStrings.getOrElse( role, "p_("++role.toString++")" )
-    
+
+    /** Sets string identifiers for participants.
+      * @param mp is a map from integers representing participants to corresponding strings.
+      */
     def setRoles( mp: Map[Int, String] ): Unit = roleStrings = mp
 
+`   /** Global type trait. */
     sealed trait GlobalType
     case object End extends GlobalType:
         override def toString: String = "end"
@@ -2561,6 +2565,10 @@ object TypingSystem:
                     "  " ++ roleString2 ++ " -> " ++ roleString1 ++ " : " ++ labelToString(lbl) ++ sort.toString ++ " . " ++ cont.toString.replaceAll("\n","\n  ")
             )).mkString(",\n") ++ "\n}"
 
+    /** Computes the role set of a global type.
+      * @param g is the global type.
+      * @return is roles(g).
+      */
     def getRoles(g: GlobalType): Set[Int] =
         var set: Set[Int] = Set.empty
         def helper(g: GlobalType): Unit = g match
@@ -2578,6 +2586,10 @@ object TypingSystem:
         helper(g)
         set
 
+    /** Uses flattenMessage to convert a global type into one in the Types namespace.
+      * @param g is the global type.
+      * @return is the corresponding global type in the Types namespace.
+      */
     def flattenGlobal( g: GlobalType ): Types.GlobalType =
         g match
             case End => Types.End
@@ -2590,6 +2602,11 @@ object TypingSystem:
                     choices21.map( triple => (flattenMessage(triple._1,triple._2._1), flattenGlobal(triple._2._2)) )
                 )
 
+    /** Applies a projection function to a global type.
+      * @param proj is the projection function.
+      * @param g is the global type.
+      * @return is Some(ctx) such that proj(g, ctx) if one exists and None otherwise.
+      */
     def project( proj: Types.GlobalType => Map[Int,Option[Types.LocalType]], g: GlobalType ): Option[Map[Int, Types.LocalType]] =
         var fail = false
         val result = proj( flattenGlobal(g) ).view.mapValues(
@@ -2604,6 +2621,11 @@ object TypingSystem:
         else
             Some(result)
 
+    /** Infers the sort of an expression if one exists.
+      * @param env is the typing environment.
+      * @param e is the expression.
+      * @return is Some(b) such that env |- e : b if one exists and None otherwise.
+      */
     def typeInferExpr( env: Map[Int, BasicType], e: Calculus.Expression ): Option[BasicType] =
         e match
             case Calculus.IntValue(_) => Some(BasicInt)
@@ -2628,6 +2650,11 @@ object TypingSystem:
                 if res == Some(BasicInt) || res == Some(BasicBool) then res
                 else None
 
+    /** Computes the set of sequences of labels on paths in a process towards a recursive variable.
+      * @param p is the process.
+      * @param id is the identifier of the recursive variable.
+      * @return set is the set of sequences of labels of paths along p towards X_id.
+      */
     def findRedPaths( p: Calculus.Process, id: Int ): Set[ List[Tuple2[Int,Either[Int,Int]]] ] =
         //list of labels on paths from p to X_id
         //Left is send, Right is receive
@@ -2652,6 +2679,13 @@ object TypingSystem:
                 res
             case _ => Set()
 
+    /** Checks a type checking instance for a process.
+      * @param exprEnv is the typing environment for expression variables.
+      * @param procEnv is the typing environment for process variables.
+      * @param p is the process.
+      * @param t is the local type graph to check against.
+      * @return the truth value of exprEnv, procEnv |- p : t.
+      */
     def typeCheckProc( exprEnv: Map[Int, BasicType], procEnv: Map[Int, Tuple2[Int,Array[Types.LNode]]], p: Calculus.Process, t: Tuple2[Int,Array[Types.LNode]]): Boolean =
         p match
             case Calculus.NilProc => t._2( t._1 ) == Types.LLeaf
@@ -2733,6 +2767,11 @@ object TypingSystem:
                         typeCheckProc(exprEnv,procEnv.updated( id, (0,inf) ), cont, (0,inf))
                 //check if gamma, X_id |- cont : t'
 
+    /** Checks a type checking instance for a session.
+      * @param session is the session.
+      * @param g is the global type to check against.
+      * @return the truth value of |- session : g.
+      */
     def typeCheck( proj: Types.GlobalType => Map[Int,Option[Types.LocalType]], session: Map[Int, Calculus.Process], g: GlobalType ): Boolean =
         getRoles(g).subsetOf( session.keySet ) && ( project( proj, g ) match
             case None => false
@@ -2746,6 +2785,9 @@ object TypingSystem:
                         case Some(t) =>typeCheckProc( Map(), Map(), proc, (0,Types.localToGraph(t)) )
             ) )
 
+    /** Namespace for examples.
+      * Depreciated in favour of example files.
+      */
     object Examples:
 
         //s = 0, c = 1, a = 2

@@ -3,7 +3,10 @@ import algorithm.*
 import java.nio.file.{Files,Paths}
 
 object Main:
+
+  /** Main entry point. */
   def main(args: Array[String]): Unit =
+    //Reads arguments from files as necessary
     if args.size == 0 then println("Illegal command line: more arguments expected")
     else if args(0) == "-f" || args(0) == "--file" then
       if args.size == 1 then println("Illegal command line: more arguments expected")

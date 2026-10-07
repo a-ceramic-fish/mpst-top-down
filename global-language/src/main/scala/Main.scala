@@ -4,7 +4,10 @@ import scala.util.parsing.combinator._
 import java.nio.file.{Files,Paths}
 
 object Main:
+  /** Main entry point */
   def main(args: Array[String]): Unit =
+
+    //reads arguments from files where indicated
     var argsList = args.toList
     var paramList: List[String] = List.empty
 
@@ -44,7 +47,7 @@ object Main:
                       Types.Message(0,0,0)
                 )
                 if !parseFailure then
-                  println("G = " ++ args(0))
-                  println("w = " ++ args.toList.tail.map( x => "( " ++ x ++ " )" ).mkString )
+                  println("G = " ++ paramList.head)
+                  println("w = " ++ paramList.tail.map( x => "( " ++ x ++ " )" ).mkString )
                   check(g, word)
                 else println("Word cannot be parsed")
