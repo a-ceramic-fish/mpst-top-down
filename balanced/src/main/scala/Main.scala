@@ -17,9 +17,9 @@ object Main:
           val Parser = TypeParser()
           Parser.parseType(Files.readString(path)) match
             case Right(err) => println(err)
-            case Left(g) => check(g)
+            case Left(g) => check(g, Parser.roleMap)
     else
       val Parser = TypeParser()
       Parser.parseType(args(0)) match
         case Right(err) => println(err)
-        case Left(g) => check(g)
+        case Left(g) => check(g, Parser.roleMap)

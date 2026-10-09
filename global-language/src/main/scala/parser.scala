@@ -102,7 +102,7 @@ class TypeParser extends RegexParsers:
 
     def par: Parser[Par] = "(" ~> ( ( typ ~ ( "||" ~> typ ) ) ^^ { case a~b => Par(a,b) } ) <~ ")"
 
-    def comm: Parser[Comm] = ( ( "@" ~> role ) ~ ( "->" ~> role ) ~ ( ":{" ~> typelist <~ "}"  ) ) ^^ { case p~q~xs => Comm(p,q,xs) }
+    def comm: Parser[Comm] = ( ( "@" ~> role ) ~ ( "->" ~> role ) ~ ( ":" ~> "{" ~> typelist <~ "}"  ) ) ^^ { case p~q~xs => Comm(p,q,xs) }
 
     def typ: Parser[GlobalType] = end | recvartyp | rec | par | comm
 

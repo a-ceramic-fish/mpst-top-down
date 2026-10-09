@@ -10,7 +10,7 @@ import algorithm.*
 class TypeParser extends RegexParsers:
 
     //identifiers are lowercase alphanumeric strings possibly including '_' and '''
-    def ident: Parser[String] = """[a-z0-9_']+""".r
+    def ident: Parser[String] = """[a-z0-9_'<>]+""".r
 
     //roles and labels are internally integers
     //keep track of role and label string identifiers to map them to integers
@@ -38,12 +38,6 @@ class TypeParser extends RegexParsers:
                     labelMap(idString) = idInt
                     idInt
     }
-
-    //basic types
-    def basic: Parser[Unit] =
-        "Int" ^^ { _ => () } |
-        "Bool" ^^ { _ => () } |
-        "String" ^^ { _ => () }
 
     /** trait for parsed global types */
     sealed trait GlobalType
@@ -96,11 +90,11 @@ class TypeParser extends RegexParsers:
 
     def par: Parser[Par] = "(" ~> ( ( typ ~ ( "||" ~> typ ) ) ^^ { case a~b => Par(a,b) } ) <~ ")"
 
-    def comm: Parser[Comm] = ( ( "@" ~> role ) ~ ( "->" ~> role ) ~ ( ":{" ~> typelist <~ "}"  ) ) ^^ { case p~q~xs => Comm(p,q,xs) }
+    def comm: Parser[Comm] = ( ( "@" ~> role ) ~ ( "->" ~> role ) ~ ( ":" ~> "{" ~> typelist <~ "}"  ) ) ^^ { case p~q~xs => Comm(p,q,xs) }
 
     def typ: Parser[GlobalType] = end | recvartyp | rec | par | comm
 
-    def action: Parser[Int] = (label <~ ( "(" ~ basic ~ ")" )) | label
+    def action: Parser[Int] = label
 
     def typelist: Parser[List[Tuple2[Int, GlobalType]]] = repsep(
             (action ~ ( "." ~> typ ) ^^ {

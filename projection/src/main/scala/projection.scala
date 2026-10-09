@@ -2540,7 +2540,7 @@ object TypingSystem:
       */
     def setRoles( mp: Map[Int, String] ): Unit = roleStrings = mp
 
-`   /** Global type trait. */
+   /** Global type trait. */
     sealed trait GlobalType
     case object End extends GlobalType:
         override def toString: String = "end"

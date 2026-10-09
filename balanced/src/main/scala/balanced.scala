@@ -638,7 +638,8 @@ object Types:
 /** Performs all checks for balancedness and outputs on standard output.
   * @param g is the global type to check.
   */
-def check(g: Types.GlobalType): Unit =
+def check(g: Types.GlobalType, roleMap: MMap[String, Int]): Unit =
+            val roleMapRev = roleMap.map( (x,y) => (y,x) ).toMap
             println("Balanced:")
             println(Types.balanced(g))
             println("Weak Balanced:")
@@ -649,7 +650,7 @@ def check(g: Types.GlobalType): Unit =
             else
                 println(false)
                 for p <- g.roles do
-                    println(p.toString++"-Send Balanced")
+                    println(roleMapRev(p)++"-Send Balanced")
                     println(Types.sendRoleBalanced(g, p))
             println("Receive Balanced")
             if Types.receiveBalanced(g) then
@@ -657,7 +658,7 @@ def check(g: Types.GlobalType): Unit =
             else
                 println(false)
                 for p <- g.roles do
-                    println(p.toString++"-Receive Balanced")
+                    println(roleMapRev(p)++"-Receive Balanced")
                     println(Types.receiveRoleBalanced(g, p))
 
 /*
