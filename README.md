@@ -36,7 +36,7 @@ The artifact is MIT-licensed (see the [License section](#license)).
 | The use of directed mixed choice global types adds no further complexity over standard global types (Rem. 5.1) | `projection` | The projections are implemented for directed mixed choice global types. |
 |Type judgement for the standard projections is decidable (Section 7) | `projection` | This program implements type judgement checking. |
 
-# Download, Installation, and Sanity-Testing
+# Download and Installation
 
 ## Software Requirements
 
@@ -686,7 +686,145 @@ $$
 
 ## Examples
 
+Navigate to `projection/examples` or append the file path as necessary.
+
+The example global type and session files are listed in [Virtual Machine Directory Layout](#virtual-machine-directory-layout).
+
+```
+> projection -f OAuth2.global -f OAuth2.session
+```
+
+Expected output:
+
+```
+Projection : plain coinductive
+Failure
+Projection : full coinductive
+Success
+Projection : plain inductive
+Failure
+Projection : full inductive
+Success
+```
+
+We present a table stating which example global types are projectable with each projection:
+
+||Plain Inductive|Full Inductive|Plain Coinductive|Full Coinductive|
+|---|---|---|---|---|
+|`CoinductiveRecursiveMapReduce2.global`|No|No|No|Yes
+|`IndependentMultipartyWorkers2.global`|No|Yes|No|Yes
+|`IndependentMultipartyWorkers3.global`|No|Yes|No|Yes
+|`OAuth2.global`|No|Yes|No|Yes
+|`RecursiveMapReduce2.global`|No|Yes|No|Yes
+|`RecursiveMapReduce3.global`|No|Yes|No|Yes
+|`RecursiveTwo-Buyers.global`|No|No|No|Yes
+|`SendBalancedOddEven.global`|No|No|No|Yes
+|`Timeout.global`|No|Yes|No|Yes
+|`TwoClients.global`|Yes|Yes|Yes|Yes
+
+We present a table stating which global types can type each session (assuming projectability):
+
+|Session|Global types|
+|---|---|
+|`IndependentMultipartyWorkers2.session`|`IndependentMultipartyWorkers2.global`|
+|`IndependentMultipartyWorkers3.session`|`IndependentMultipartyWorkers3.global`|
+|`OAuth2.session`|`OAuth2.global`|
+|`RecursiveMapReduce2.session`|`RecursiveMapReduce2.global` and `CoinductiveRecursiveMapReduce2.global`|
+|`RecursiveMapReduce3.session`|`RecursiveMapReduce3.global`|
+|`RecursiveTwo-Buyers.session`|`RecursiveTwo-Buyers.global`|
+|`RecursiveTwo-BuyersAlt.session`|`RecursiveTwo-Buyers.global`|
+|`SendBalancedOddEven.session`|`SendBalancedOddEven.global`|
+|`Timeout.session`|`Timeout.global`|
+|`TwoClients.session`|`TwoClients.global`|
+
 ## What errors look like
+
+If a global type has not been provided
+or a session has not been provided
+or no parameters follow the file flag `-f`,
+then the following message will display:
+
+```
+Illegal command line: more arguments expected
+```
+
+If the file flag `-f` is followed by an invalid path, then the following message will display:
+
+```
+Invalid path
+```
+
+If the provided global type string cannot be parsed, then the following message will display:
+
+```
+Global type cannot be parsed
+```
+
+If the provided global type is not closed, then the following message will display:
+
+```
+Global type is not closed
+```
+
+If the provided global type is not guarded, then the following message will display:
+
+```
+Global type is not guarded
+```
+
+If the provided global type is not directed mixed choice, then the following message will display:
+
+```
+Global type is not directed
+```
+
+If the provided global type contains a parallel composition with components that are not closed, then the following message will display:
+
+```
+Global type contains a parallel composition with components that are not closed
+```
+
+If the provided global type contains a parallel composition with components that share a participant, then the following message will display:
+
+```
+Global type contains a parallel composition with components that share a participant
+```
+
+If the provided global type contains a communication constructor with two occurrences of the same action e.g. two occurrences of $p\to q:m$ in the same constructor, then the following message will display:
+
+```
+Global type has a communication with indistinct actions
+```
+
+If the provided session string cannot be parsed, then the following message will display:
+
+```
+Session cannot be parsed
+```
+
+If the provided session contains a process that is not guarded, then the following message will display:
+
+```
+Process is not guarded
+```
+
+If the provided session contains a process that is not directed mixed choice, then the following message will display:
+
+```
+Process is not directed
+```
+
+If the provided session contains a process that contains a sum constructor with two occurrences of the same action e.g. two occurrences of $p\dagger m$ in the same constructor, then the following message will display:
+
+```
+Process has a communication with indistinct actions
+```
+
+If the provided session repeats a participant, then the following message will display:
+
+```
+Participant is repeated in session
+```
 
 # License
 
